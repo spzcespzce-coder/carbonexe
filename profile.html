@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carbon Profile</title>
+    <link rel="icon" type="image/png" href="icon.png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        /* ========================= */
+        /* VARIABLES & SYSTEM RESET  */
+        /* ========================= */
+        :root {
+            --bg-base: #030303;
+            --bg-surface: rgba(20, 20, 20, 0.4);
+            --border-subtle: rgba(255, 255, 255, 0.06);
+            --border-hover: rgba(255, 255, 255, 0.12);
+            --text-main: #ffffff;
+            --text-muted: #a1a1aa;
+            
+            /* Dynamic target tokens overridden by JavaScript script engine */
+            --accent: #00e5ff;
+            --accent-glow: rgba(0, 229, 255, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+            scroll-behavior: smooth;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background: var(--bg-base);
+            color: var(--text-main);
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ========================= */
+        /* BACKGROUND VISUAL SYSTEM  */
+        /* ========================= */
+        .bg-glow {
+            position: fixed;
+            top: -250px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 1000px;
+            height: 600px;
+            background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+            z-index: -3;
+            pointer-events: none;
+            transition: background 0.3s ease;
+        }
+
+        .grid {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            background-image: 
+                linear-gradient(var(--border-subtle) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px);
+            background-size: 60px 60px;
+            mask-image: linear-gradient(to bottom, black 20%, transparent 90%);
+            -webkit-mask-image: linear-gradient(to bottom, black 20%, transparent 90%);
+            pointer-events: none;
+        }
+
+        /* ========================= */
+        /* PREMIUM CORE NAVIGATION   */
+        /* ========================= */
+        nav {
+            width: 100%;
+            padding: 16px 4%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 100;
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            background: rgba(3, 3, 3, 0.7);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .logo-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: var(--text-main);
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            object-fit: contain;
+            filter: drop-shadow(0 0 12px var(--accent-glow));
+            transition: filter 0.3s ease;
+        }
+
+        .logo-text {
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .links {
+            display: flex;
+            gap: 24px;
+        }
+
+        .links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: color 0.2s;
+        }
+
+        .links a:hover {
+            color: var(--text-main);
+        }
+
+        /* ========================= */
+        /* PROFILE PANEL SYSTEM      */
+        /* ========================= */
+        .profile-wrapper {
+            padding: 140px 24px 80px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            flex-grow: 1;
+        }
+
+        .profile-card {
+            width: 100%;
+            max-width: 840px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 20px;
+            padding: 48px;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .profile-top {
+            display: flex;
+            align-items: center;
+            gap: 32px;
+            margin-bottom: 40px;
+            border-bottom: 1px solid var(--border-subtle);
+            padding-bottom: 32px;
+        }
+
+        .avatar {
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: #000;
+            box-shadow: 0 8px 30px var(--accent-glow);
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+
+        .user-info h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -0.8px;
+            margin-bottom: 6px;
+        }
+
+        .user-info p {
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        /* ========================= */
+        /* INPUT CONFIGURATION MATRIX*/
+        /* ========================= */
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 24px;
+            letter-spacing: -0.3px;
+        }
+
+        .customize-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .input-group label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .input-group input {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-subtle);
+            padding: 14px 16px;
+            border-radius: 10px;
+            color: var(--text-main);
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+
+        .input-group input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 1px var(--accent);
+        }
+
+        /* Specialized input wrapper color mask */
+        .input-group input[type="color"] {
+            padding: 8px;
+            height: 50px;
+            cursor: pointer;
+        }
+
+        /* ========================= */
+        /* STRUCTURAL ACTION LAYERS  */
+        /* ========================= */
+        .actions {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            border-top: 1px solid var(--border-subtle);
+            padding-top: 32px;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .primary {
+            background: var(--accent);
+            color: #000;
+            font-weight: 700;
+            transition: background 0.3s;
+        }
+
+        .secondary {
+            background: var(--bg-surface);
+            color: var(--text-main);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .secondary:hover {
+            border-color: var(--border-hover);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            margin-left: auto;
+        }
+
+        .danger:hover {
+            background: #ef4444;
+            color: #fff;
+        }
+
+        /* Animation Keyframes */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ========================= */
+        /* RESPONSIVE LAYOUT MATRIX  */
+        /* ========================= */
+        @media(max-width: 800px) {
+            nav { flex-direction: column; gap: 16px; padding: 16px; }
+            .profile-wrapper { padding-top: 180px; }
+            .profile-top { flex-direction: column; text-align: center; gap: 20px; }
+            .customize-grid { grid-template-columns: 1fr; gap: 20px; }
+            .actions { flex-direction: column; }
+            .danger { margin-left: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-glow"></div>
+<div class="grid"></div>
+
+<nav>
+    <a href="preview.html" class="logo-wrap">
+        <img src="icon.png" class="logo-icon" alt="Carbon Core Asset">
+        <div class="logo-text">carbon.exe</div>
+    </a>
+    <div class="links">
+        <a href="preview.html">Home</a>
+        <a href="hub.html">Hub</a>
+        <a href="settings.html">Settings</a>
+        <a href="billing.html">Billing</a>
+    </div>
+</nav>
+
+<div class="profile-wrapper">
+    <main class="profile-card">
+        
+        <header class="profile-top">
+            <div class="avatar" id="avatarLetter">-</div>
+            <div class="user-info">
+                <h1 id="username">Loading Profile...</h1>
+                <p id="email">Fetching account parameters...</p>
+            </div>
+        </header>
+
+        <section class="section-title">Customize Your Profile</section>
+
+        <div class="customize-grid">
+            <div class="input-group">
+                <label>Display Name</label>
+                <input type="text" id="displayName" placeholder="Enter display name">
+            </div>
+
+            <div class="input-group">
+                <label>Status Signature</label>
+                <input type="text" id="statusText" placeholder="Feeling powerful today...">
+            </div>
+
+            <div class="input-group">
+                <label>Favorite Script </label>
+                <input type="text" id="favoriteScript" placeholder="Carbon Bypass V2">
+            </div>
+
+            <div class="input-group">
+                <label>Ecosystem Theme Accent</label>
+                <input type="color" id="themeColor" value="#00e5ff" oninput="applyTheme(this.value)">
+            </div>
+        </div>
+
+        <footer class="actions">
+            <button class="btn primary" onclick="saveProfile()">Save</button>
+            <button class="btn secondary" onclick="window.location.href='hub.html'">Open Hub</button>
+            <button class="btn danger" onclick="logout()">Logout</button>
+        </footer>
+
+    </main>
+</div>
+
+<script>
+    const SUPABASE_URL = "https://bfewioitgrgwsdnynlgo.supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJmZXdpb2l0Z3Jnd3NkbnlubGdvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2NzQ4NjcsImV4cCI6MjA5NTI1MDg2N30.ExSSyMjvU72vMfLY31WebDjsA-ZCUfFQz3JW-jWXiw0";
+
+    const client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    /* ========================= */
+    /* ACCOUNT STAGING ENGINE    */
+    /* ========================= */
+    async function loadUser(){
+        const { data: { session } } = await client.auth.getSession();
+
+        if(!session){
+            window.location.href = "login.html";
+            return;
+        }
+
+        const user = session.user;
+        const email = user.email || "Unknown Registry";
+        const username = email.split("@")[0];
+
+        /* DOM Parameter Injections */
+        document.getElementById("username").innerText = localStorage.getItem("displayName") || username;
+        document.getElementById("email").innerText = localStorage.getItem("statusText") || email;
+        document.getElementById("avatarLetter").innerText = username.charAt(0).toUpperCase();
+
+        /* Seed Form Inputs */
+        document.getElementById("displayName").value = localStorage.getItem("displayName") || username;
+        document.getElementById("statusText").value = localStorage.getItem("statusText") || "";
+        document.getElementById("favoriteScript").value = localStorage.getItem("favoriteScript") || "";
+        
+        const activeColor = localStorage.getItem("themeColor") || "#00e5ff";
+        document.getElementById("themeColor").value = activeColor;
+
+        /* Execute Theme Calculations */
+        applyTheme(activeColor);
+    }
+
+    /* ========================= */
+    /* RECORD PERSISTENCE ENGINE */
+    /* ========================= */
+    function saveProfile(){
+        const displayName = document.getElementById("displayName").value;
+        const statusText = document.getElementById("statusText").value;
+        const favoriteScript = document.getElementById("favoriteScript").value;
+        const themeColor = document.getElementById("themeColor").value;
+
+        localStorage.setItem("displayName", displayName);
+        localStorage.setItem("statusText", statusText);
+        localStorage.setItem("favoriteScript", favoriteScript);
+        localStorage.setItem("themeColor", themeColor);
+
+        /* Reactive UI Mutation */
+        document.getElementById("username").innerText = displayName;
+        document.getElementById("email").innerText = statusText;
+
+        applyTheme(themeColor);
+        console.log("Local registration metrics structural update complete.");
+    }
+
+    /* ========================= */
+    /* ROOT ACCENT INJECTION     */
+    /* ========================= */
+    function applyTheme(color) {
+        document.documentElement.style.setProperty('--accent', color);
+        
+        // Append hex transparency smoothly for standard background radial masks (~8% alpha)
+        let glowColor = color;
+        if (color.startsWith('#') && color.length === 7) {
+            glowColor = color + '14'; 
+        }
+        document.documentElement.style.setProperty('--accent-glow', glowColor);
+    }
+
+    /* ========================= */
+    /* SESSION LIFECYCLE CLOSURE */
+    /* ========================= */
+    async function logout(){
+        await client.auth.signOut();
+        window.location.href = "login.html";
+    }
+
+    // Initialize System Sequence
+    loadUser();
+</script>
+
+</body>
+</html>

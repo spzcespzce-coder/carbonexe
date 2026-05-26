@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Features | Carbon</title>
+    <link rel="icon" type="image/png" href="icon.png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* ========================= */
+        /* VARIABLES & SYSTEM RESET  */
+        /* ========================= */
+        :root {
+            --bg-base: #030303;
+            --bg-surface: rgba(20, 20, 20, 0.4);
+            --border-subtle: rgba(255, 255, 255, 0.06);
+            --border-hover: rgba(255, 255, 255, 0.12);
+            --text-main: #ffffff;
+            --text-muted: #a1a1aa;
+            --accent: #00e5ff;
+            --accent-glow: rgba(0, 229, 255, 0.12);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+            scroll-behavior: smooth;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background: var(--bg-base);
+            color: var(--text-main);
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 0 24px;
+        }
+
+        /* ========================= */
+        /* BACKGROUND VISUAL SYSTEM  */
+        /* ========================= */
+        .bg-glow {
+            position: fixed;
+            top: -250px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 1000px;
+            height: 600px;
+            background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+            z-index: -3;
+            pointer-events: none;
+        }
+
+        .grid {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            background-image: 
+                linear-gradient(var(--border-subtle) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px);
+            background-size: 60px 60px;
+            mask-image: linear-gradient(to bottom, black 20%, transparent 85%);
+            -webkit-mask-image: linear-gradient(to bottom, black 20%, transparent 85%);
+            pointer-events: none;
+        }
+
+        /* ========================= */
+        /* CONTAINER & HEADER TOP    */
+        /* ========================= */
+        .container {
+            max-width: 1100px;
+            width: 100%;
+            margin: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 120px 0 80px;
+        }
+
+        .top {
+            text-align: center;
+            margin-bottom: 60px;
+            opacity: 0;
+            animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .icon {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            margin-bottom: 24px;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        h1 {
+            font-size: clamp(2.5rem, 7vw, 4.5rem);
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            line-height: 1.1;
+            background: linear-gradient(180deg, #FFFFFF 0%, #a1a1aa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            margin-top: 14px;
+            font-size: clamp(1rem, 2vw, 1.25rem);
+            color: var(--text-muted);
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* ========================= */
+        /* FEATURES PERFORMANCE GRID */
+        /* ========================= */
+        .features-wrap {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 24px;
+            width: 100%;
+        }
+
+        .feature-box {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 40px;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            opacity: 0;
+            animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s;
+        }
+
+        /* Uniform staggered timing blocks */
+        .feature-box:nth-child(1) { animation-delay: 0.1s; }
+        .feature-box:nth-child(2) { animation-delay: 0.15s; }
+        .feature-box:nth-child(3) { animation-delay: 0.2s; }
+        .feature-box:nth-child(4) { animation-delay: 0.25s; }
+        .feature-box:nth-child(5) { animation-delay: 0.3s; }
+        .feature-box:nth-child(6) { animation-delay: 0.35s; }
+
+        .feature-box:hover {
+            border-color: var(--border-hover);
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .f-icon {
+            font-size: 1.25rem;
+            margin-bottom: 20px;
+            color: var(--accent);
+            display: inline-block;
+            background: rgba(0, 229, 255, 0.1);
+            border: 1px solid rgba(0, 229, 255, 0.2);
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .f-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 12px;
+            letter-spacing: -0.3px;
+        }
+
+        .f-desc {
+            color: var(--text-muted);
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+
+        /* ========================= */
+        /* BACK INTERACTION NAV      */
+        /* ========================= */
+        .back-wrap {
+            text-align: center;
+            margin-top: 60px;
+            opacity: 0;
+            animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            animation-delay: 0.45s;
+        }
+
+        .back {
+            display: inline-flex;
+            align-items: center;
+            padding: 12px 24px;
+            border-radius: 10px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-main);
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: 0.2s ease;
+        }
+
+        .back:hover {
+            background: var(--text-main);
+            color: #000;
+            border-color: var(--text-main);
+            transform: translateY(-1px);
+        }
+
+        /* ========================= */
+        /* REFINED SYSTEM CORE ANIMS */
+        /* ========================= */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        /* ========================= */
+        /* RESPONSIVE RESPONSIVENESS */
+        /* ========================= */
+        @media(max-width: 850px) {
+            .container { padding: 80px 0 60px; }
+            .top { margin-bottom: 40px; }
+            .features-wrap { grid-template-columns: 1fr; }
+            .feature-box { padding: 32px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-glow"></div>
+<div class="grid"></div>
+
+<div class="container">
+
+    <header class="top">
+        <img src="icon.png" class="icon" alt="Carbon Core logo">
+        <h1>Features</h1>
+        <div class="subtitle">Discover what makes Carbon the ultimate experience.</div>
+    </header>
+
+    <main class="features-wrap">
+
+        <div class="feature-box">
+            <div class="f-icon">✦</div>
+            <div class="f-title">Lightning Fast</div>
+            <div class="f-desc">Built from the ground up for maximum execution speeds. Never wait for your scripts to load again.</div>
+        </div>
+
+        <div class="feature-box">
+            <div class="f-icon">✦</div>
+            <div class="f-title">Clean UI</div>
+            <div class="f-desc">A premium, glassmorphic interface designed to be intuitive, responsive, and completely ad-free.</div>
+        </div>
+
+        <div class="feature-box">
+            <div class="f-icon">✦</div>
+            <div class="f-title">Script Library</div>
+            <div class="f-desc">Gain immediate access to a massive collection of top-tier, community-tested scripts in the Carbon Hub.</div>
+        </div>
+
+        <div class="feature-box">
+            <div class="f-icon">✦</div>
+            <div class="f-title">Undetected</div>
+            <div class="f-desc">Equipped with state-of-the-art bypassing tools to ensure your accounts stay safe and secure at all times.</div>
+        </div>
+
+        <div class="feature-box">
+            <div class="f-icon">✦</div>
+            <div class="f-title">Frequent Updates</div>
+            <div class="f-desc">Our dedicated development team pushes constant patches to keep Carbon working flawlessly.</div>
+        </div>
+
+        <div class="feature-box">
+            <div class="f-icon">✦</div>
+            <div class="f-title">Priority Support</div>
+            <div class="f-desc">Need help? Join our active Discord server to get fast, reliable support from our staff and community.</div>
+        </div>
+
+    </main>
+
+    <footer class="back-wrap">
+        <a href="preview.html" class="back">← Back to Home</a>
+    </footer>
+
+</div>
+
+</body>
+</html>

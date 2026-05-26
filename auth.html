@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Carbon Auth</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { background: #050505; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: sans-serif; }
+        .auth-card { background: #111; padding: 40px; border-radius: 16px; width: 320px; border: 1px solid #333; }
+        input { width: 100%; padding: 10px; margin: 10px 0; background: #000; border: 1px solid #444; color: white; border-radius: 6px; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; background: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; color: black; margin-top: 10px; }
+        #switch-text { color: #888; font-size: 0.8rem; text-align: center; cursor: pointer; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="auth-card">
+    <h2 id="title">Login</h2>
+    <input type="email" id="email" placeholder="Email">
+    <input type="password" id="password" placeholder="Password">
+    <button onclick="handleAuth()">Continue</button>
+    <p id="switch-text" onclick="toggleMode()">Switch Mode</p>
+</div>
+
+<script>
+(function() {
+
+    const SUPABASE_URL = 'https://bfewioitgrgwsdnynlgo.supabase.co';
+
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJmZXdpb2l0Z3Jnd3NkbnlubGdvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2NzQ4NjcsImV4cCI6MjA5NTI1MDg2N30.ExSSyMjvU72vMfLY31WebDjsA-ZCUfFQz3JW-jWXiw0';
+
+    const client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let isLogin = true;
+
+    client.auth.onAuthStateChange((event, session) => {
+        console.log(event, session);
+    });
+
+    window.handleAuth = async function() {
+
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+
+        try {
+
+            if (isLogin) {
+
+                const { error } =
+                    await client.auth.signInWithPassword({
+                        email,
+                        password
+                    });
+
+                if (error) throw error;
+
+                window.location.href = 'hub.html';
+
+            } else {
+
+                const { error } =
+                    await client.auth.signUp({
+                        email,
+                        password
+                    });
+
+                if (error) throw error;
+
+                alert("Signup successful");
+
+            }
+
+        } catch (err) {
+
+            console.error(err);
+
+            alert("Auth Error: " + err.message);
+        }
+    };
+
+    window.toggleMode = function() {
+
+        isLogin = !isLogin;
+
+        document.getElementById('title').innerText =
+            isLogin ? "Login" : "Sign Up";
+    };
+
+})();
+</script>
+
+
+</body>
+</html>

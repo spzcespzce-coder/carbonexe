@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carbon Auth</title>
+    <link rel="icon" type="image/png" href="icon.png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        /* ========================= */
+        /* VARIABLES & SYSTEM RESET  */
+        /* ========================= */
+        :root {
+            --bg-base: #030303;
+            --bg-surface: rgba(20, 20, 20, 0.4);
+            --border-subtle: rgba(255, 255, 255, 0.06);
+            --border-hover: rgba(255, 255, 255, 0.12);
+            --text-main: #ffffff;
+            --text-muted: #a1a1aa;
+            --accent: #00e5ff;
+            --accent-glow: rgba(0, 229, 255, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background: var(--bg-base);
+            color: var(--text-main);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+        }
+
+        /* ========================= */
+        /* BACKGROUND VISUAL SYSTEM  */
+        /* ========================= */
+        .bg-glow {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 900px;
+            height: 500px;
+            background: radial-gradient(circle, var(--accent-glow) 0%, transparent 65%);
+            z-index: -3;
+            pointer-events: none;
+        }
+
+        .grid {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            background-image: 
+                linear-gradient(var(--border-subtle) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px);
+            background-size: 60px 60px;
+            mask-image: radial-gradient(circle at center, black 30%, transparent 75%);
+            -webkit-mask-image: radial-gradient(circle at center, black 30%, transparent 75%);
+            pointer-events: none;
+        }
+
+        /* ========================= */
+        /* AUTH ARCHITECTURE CARD    */
+        /* ========================= */
+        .auth-card {
+            width: 100%;
+            max-width: 420px;
+            padding: 48px 40px;
+            border-radius: 20px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
+            animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .logo {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto 20px;
+        }
+
+        h2 {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -1px;
+            text-align: center;
+            margin-bottom: 32px;
+            background: linear-gradient(180deg, #FFFFFF 0%, #a1a1aa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* ========================= */
+        /* COMPONENT CONTROLS        */
+        /* ========================= */
+        .input-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-main);
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+        }
+
+        input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 1px var(--accent);
+            transform: translateY(-1px);
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            background: var(--text-main);
+            color: #000;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.95;
+            transform: translateY(-1px);
+        }
+
+        .switch {
+            margin-top: 24px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .switch:hover {
+            color: var(--text-main);
+        }
+
+        /* ========================= */
+        /* MODAL OVERLAY STAGING     */
+        /* ========================= */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(3, 3, 3, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 999;
+            gap: 16px;
+        }
+
+        .overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .overlay p {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-top: 2px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        .check {
+            font-size: 2.5rem;
+            color: var(--accent);
+            font-weight: 400;
+            animation: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            line-height: 1;
+        }
+
+        /* Keyframe Engines */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-glow"></div>
+<div class="grid"></div>
+
+<div class="overlay" id="loader">
+    <div class="spinner"></div>
+    <p>Authenticating...</p>
+</div>
+
+<div class="overlay" id="success">
+    <div class="check">✓</div>
+    <p>Success</p>
+</div>
+
+<div class="auth-card">
+    <img src="icon.png" class="logo">
+    <h2 id="title">Login</h2>
+
+    <div class="input-wrapper">
+        <input type="email" id="email" placeholder="Email">
+        <input type="password" id="password" placeholder="Password">
+    </div>
+
+    <button onclick="handleAuth()">Continue</button>
+
+    <div class="switch" onclick="toggleMode()" id="switch-text">
+        Don't have an account? Sign Up
+    </div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://bfewioitgrgwsdnynlgo.supabase.co";
+
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJmZXdpb2l0Z3Jnd3NkbnlubGdvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2NzQ4NjcsImV4cCI6MjA5NTI1MDg2N30.ExSSyMjvU72vMfLY31WebDjsA-ZCUfFQz3JW-jWXiw0";
+
+const client = supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
+/* ========================= */
+/* MODE */
+/* ========================= */
+
+let isLogin = true;
+
+/* ========================= */
+/* AUTO SIGNUP MODE */
+/* ========================= */
+
+const params = new URLSearchParams(
+window.location.search
+);
+
+if(params.get("signup") === "true"){
+
+isLogin = false;
+
+window.addEventListener(
+"DOMContentLoaded",
+() => {
+
+document.getElementById(
+"title"
+).innerText = "Sign Up";
+
+document.getElementById(
+"switch-text"
+).innerText =
+"Already have an account? Login";
+
+});
+
+}
+
+/* ========================= */
+/* HELPERS */
+/* ========================= */
+
+function show(id){
+
+document.getElementById(id)
+.classList.add("show");
+
+}
+
+function hide(id){
+
+document.getElementById(id)
+.classList.remove("show");
+
+}
+
+/* ========================= */
+/* TOGGLE MODE */
+/* ========================= */
+
+window.toggleMode = function(){
+
+isLogin = !isLogin;
+
+document.getElementById(
+"title"
+).innerText =
+isLogin
+? "Login"
+: "Sign Up";
+
+document.getElementById(
+"switch-text"
+).innerText =
+isLogin
+? "Don't have an account? Sign Up"
+: "Already have an account? Login";
+
+};
+
+/* ========================= */
+/* AUTH */
+/* ========================= */
+
+window.handleAuth = async function(){
+
+const email =
+document.getElementById(
+"email"
+).value;
+
+const password =
+document.getElementById(
+"password"
+).value;
+
+if(!email || !password){
+
+alert("Please fill in all fields.");
+return;
+
+}
+
+show("loader");
+
+try{
+
+if(isLogin){
+
+const { error } =
+await client.auth.signInWithPassword({
+email,
+password
+});
+
+if(error) throw error;
+
+}else{
+
+const { error } =
+await client.auth.signUp({
+email,
+password
+});
+
+if(error) throw error;
+
+}
+
+hide("loader");
+
+show("success");
+
+setTimeout(() => {
+
+document.body.style.transition =
+"0.4s ease";
+
+document.body.style.opacity =
+"0";
+
+},700);
+
+setTimeout(() => {
+
+window.location.href =
+"hub.html";
+
+},1200);
+
+}catch(err){
+
+hide("loader");
+
+alert(err.message);
+
+}
+
+};
+</script>
+
+</body>
+</html>

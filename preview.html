@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carbon Preview</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+/* ========================= */
+/* VARIABLES & RESET         */
+/* ========================= */
+:root {
+    --bg-base: #030303;
+    --bg-surface: rgba(20, 20, 20, 0.4);
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-hover: rgba(255, 255, 255, 0.15);
+    --text-main: #ffffff;
+    --text-muted: #a1a1aa;
+    --accent: #00e5ff;
+    --accent-glow: rgba(0, 229, 255, 0.15);
+    --danger: #ef4444;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', sans-serif;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+}
+
+body {
+    background: var(--bg-base);
+    color: var(--text-main);
+    overflow-x: hidden;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ========================= */
+/* BACKGROUND & GRID         */
+/* ========================= */
+.bg-glow {
+    position: fixed;
+    top: -200px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 800px;
+    height: 600px;
+    background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+    z-index: -3;
+    pointer-events: none;
+}
+
+.grid {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background-image: 
+        linear-gradient(var(--border-subtle) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: linear-gradient(to bottom, black 20%, transparent 80%);
+    -webkit-mask-image: linear-gradient(to bottom, black 20%, transparent 80%);
+    pointer-events: none;
+}
+
+/* ========================= */
+/* NAVBAR                    */
+/* ========================= */
+nav {
+    width: 100%;
+    padding: 20px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 100;
+    background: rgba(3, 3, 3, 0.6);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-subtle);
+    animation: fadeDown 0.8s ease;
+}
+
+.logo-wrap {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    text-decoration: none;
+    color: var(--text-main);
+    transition: 0.2s;
+}
+
+.logo-wrap:hover {
+    opacity: 0.8;
+}
+
+.logo-icon {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+}
+
+.logo-text {
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+}
+
+/* ========================= */
+/* LINKS                     */
+/* ========================= */
+.links {
+    display: flex;
+    gap: 32px;
+}
+
+.links a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.95rem;
+    transition: 0.2s;
+}
+
+.links a:hover {
+    color: var(--text-main);
+}
+
+/* ========================= */
+/* AUTH / PROFILE BUTTONS    */
+/* ========================= */
+.auth-group {
+    display: flex;
+    align-items: center;
+    position: relative;
+}
+
+#profile-trigger {
+    cursor: pointer;
+    color: var(--text-main);
+    font-size: 0.95rem;
+    font-weight: 600;
+    padding: 10px 16px;
+    border-radius: 8px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: 0.2s;
+}
+
+#profile-trigger:hover {
+    border-color: var(--border-hover);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+#profile-trigger img {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+}
+
+#dropdown-menu {
+    display: none;
+    position: absolute;
+    top: 55px;
+    right: 0;
+    background: #0a0a0a;
+    border: 1px solid var(--border-hover);
+    border-radius: 12px;
+    padding: 8px;
+    min-width: 160px;
+    z-index: 999;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+    backdrop-filter: blur(10px);
+}
+
+#dropdown-menu a, #dropdown-menu button {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    text-decoration: none;
+    color: var(--text-muted);
+    font-weight: 500;
+    font-size: 0.95rem;
+    border-radius: 8px;
+    transition: 0.2s;
+    text-align: left;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+#dropdown-menu a:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-main);
+}
+
+#dropdown-menu button {
+    margin-top: 4px;
+    border-top: 1px solid var(--border-subtle);
+    border-radius: 0 0 8px 8px;
+    color: var(--danger);
+}
+
+#dropdown-menu button:hover {
+    background: rgba(239, 68, 68, 0.1);
+}
+
+#auth-buttons {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.login-btn {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.95rem;
+    transition: 0.2s;
+}
+
+.login-btn:hover {
+    color: var(--text-main);
+}
+
+.signup-btn {
+    padding: 10px 20px;
+    background: var(--text-main);
+    color: #000;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 0.95rem;
+    font-weight: 600;
+    transition: 0.2s;
+}
+
+.signup-btn:hover {
+    background: #e4e4e7;
+    transform: translateY(-1px);
+}
+
+/* ========================= */
+/* HERO SECTION              */
+/* ========================= */
+.hero {
+    width: 100%;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 160px 20px 80px;
+    text-align: center;
+}
+
+.hero-icon {
+    width: 120px;
+    height: 120px;
+    object-fit: contain;
+    margin-bottom: 30px;
+    animation: float 6s ease-in-out infinite;
+}
+
+.hero h1 {
+    font-size: clamp(3rem, 8vw, 6.5rem);
+    font-weight: 800;
+    letter-spacing: -2px;
+    line-height: 1.1;
+    background: linear-gradient(180deg, #FFFFFF 0%, #71717A 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: fadeUp 0.8s ease;
+}
+
+.hero p {
+    margin-top: 20px;
+    font-size: clamp(1.1rem, 2vw, 1.4rem);
+    color: var(--text-muted);
+    font-weight: 400;
+    max-width: 600px;
+    animation: fadeUp 1s ease;
+}
+
+/* ========================= */
+/* CARDS                     */
+/* ========================= */
+.cards {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    flex-wrap: wrap;
+    padding: 0 20px 120px;
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+.card {
+    flex: 1;
+    min-width: 320px;
+    max-width: 440px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 20px;
+    padding: 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    transition: 0.3s ease;
+}
+
+.card:hover {
+    border-color: var(--border-hover);
+    transform: translateY(-4px);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+}
+
+.card h2 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 12px;
+}
+
+.card p {
+    font-size: 1rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+}
+
+.price {
+    font-size: 2.5rem;
+    font-weight: 800;
+    margin: 25px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    letter-spacing: -1px;
+}
+
+.price span {
+    font-size: 0.8rem;
+    padding: 4px 10px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.btn {
+    width: 100%;
+    padding: 16px;
+    border-radius: 10px;
+    background: var(--text-main);
+    color: #000;
+    font-size: 1rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: 0.2s;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top: 20px;
+}
+
+.btn:hover:not(.disabled) {
+    background: #e4e4e7;
+    transform: translateY(-1px);
+}
+
+.disabled {
+    background: var(--border-subtle);
+    color: var(--text-muted);
+    cursor: not-allowed;
+}
+
+/* ========================= */
+/* FOOTER                    */
+/* ========================= */
+.footer {
+    width: 100%;
+    text-align: center;
+    padding: 30px;
+    border-top: 1px solid var(--border-subtle);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin-top: auto;
+}
+
+.footer span {
+    color: var(--text-main);
+    font-weight: 600;
+}
+
+/* ========================= */
+/* ANIMATIONS                */
+/* ========================= */
+@keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ========================= */
+/* MOBILE                    */
+/* ========================= */
+@media(max-width: 800px) {
+    nav {
+        flex-direction: column;
+        gap: 20px;
+        padding: 20px;
+    }
+    .links {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 20px;
+    }
+    .cards {
+        padding: 0 20px 60px;
+    }
+    .card {
+        padding: 30px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="bg-glow"></div>
+<div class="grid"></div>
+
+<nav>
+    <a href="preview.html" class="logo-wrap">
+        <img src="icon.png" class="logo-icon" alt="Carbon Logo">
+        <div class="logo-text">carbon.exe</div>
+    </a>
+
+    <div class="links">
+        <a href="#top">Home</a>
+        <a href="features.html">Features</a>
+        <a href="purchase.html">Purchase</a>
+        <a href="faq.html">FAQ</a>
+        <a href="discord.html">Discord</a>
+    </div>
+
+    <div class="auth-group">
+        <div id="profile-container" style="display:none;">
+            <div id="profile-trigger">
+                <img src="icon.png" alt="icon">
+                Account ▼
+            </div>
+            <div id="dropdown-menu">
+                <a href="hub.html">Hub</a>
+                <a href="profile.html">Profile</a>
+                <a href="settings.html">Settings</a>
+                <a href="billing.html">Billing</a>
+                <button onclick="logout()">Sign Out</button>
+            </div>
+        </div>
+
+        <div id="auth-buttons">
+            <a href="login.html" class="login-btn">Login</a>
+            <a href="#" onclick="goSignup()" class="signup-btn">Sign Up</a>
+        </div>
+    </div>
+</nav>
+
+<section class="hero">
+    <img src="icon.png" class="hero-icon" alt="Icon">
+    <h1>Welcome</h1>
+    <p>Get the best scripts here.</p>
+</section>
+
+<div class="cards">
+    <div class="card">
+        <div>
+            <h2>Hub Access</h2>
+            <p>Enter the Carbon Hub to view your premium script collection.</p>
+            <div class="price">Free<span>Included</span></div>
+        </div>
+        <a href="#" onclick="checkAuth()" class="btn">Open Hub</a>
+    </div>
+
+    <div class="card">
+        <div>
+            <h2>Premium</h2>
+            <p>Unlock the highest tier of scripts and bypassing tools.</p>
+            <div class="price">$5<span>Lifetime</span></div>
+        </div>
+        <a href="#" class="btn disabled">Coming Soon</a>
+    </div>
+</div>
+
+<div class="footer">
+    carbon.exe © 2026 • Made by <span>C6</span> and his dev team
+</div>
+
+<script>
+const SUPABASE_URL = "https://bfewioitgrgwsdnynlgo.supabase.co";
+// MAKE SURE TO USE YOUR ACTUAL sb_publishable KEY HERE
+const SUPABASE_KEY = "YOUR_SUPABASE_KEY_HERE";
+const client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+document.addEventListener('DOMContentLoaded', async () => {
+    const { data: { session } } = await client.auth.getSession();
+
+    document.getElementById('profile-container').style.display = session ? 'block' : 'none';
+    document.getElementById('auth-buttons').style.display = session ? 'none' : 'flex';
+
+    document.getElementById('profile-trigger').onclick = (e) => {
+        e.stopPropagation(); // Prevents click from bubbling up
+        const menu = document.getElementById('dropdown-menu');
+        menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+    };
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', () => {
+        document.getElementById('dropdown-menu').style.display = 'none';
+    });
+});
+
+async function checkAuth(){
+    const { data: { session } } = await client.auth.getSession();
+    if (session) window.location.href = "hub.html";
+    else window.location.href = "login.html";
+}
+
+async function goSignup(){
+    window.location.href = "login.html?signup=true";
+}
+
+async function logout(){
+    await client.auth.signOut();
+    location.reload();
+}
+</script>
+
+</body>
+</html>

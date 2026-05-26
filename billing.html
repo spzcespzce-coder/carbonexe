@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carbon Billing</title>
+    <link rel="icon" type="image/png" href="icon.png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        /* ========================= */
+        /* VARIABLES & SYSTEM RESET  */
+        /* ========================= */
+        :root {
+            --bg-base: #030303;
+            --bg-surface: rgba(20, 20, 20, 0.4);
+            --border-subtle: rgba(255, 255, 255, 0.06);
+            --border-hover: rgba(255, 255, 255, 0.12);
+            --text-main: #ffffff;
+            --text-muted: #a1a1aa;
+            --accent: #00e5ff;
+            --accent-glow: rgba(0, 229, 255, 0.08);
+            --success: #10b981;
+            --error: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background: var(--bg-base);
+            color: var(--text-main);
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .bg-glow {
+            position: fixed;
+            top: -250px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 1000px;
+            height: 600px;
+            background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+            z-index: -3;
+            pointer-events: none;
+        }
+
+        .grid {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            background-image: 
+                linear-gradient(var(--border-subtle) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px);
+            background-size: 60px 60px;
+            mask-image: linear-gradient(to bottom, black 20%, transparent 90%);
+            -webkit-mask-image: linear-gradient(to bottom, black 20%, transparent 90%);
+            pointer-events: none;
+        }
+
+        /* ========================= */
+        /* PREMIUM CORE NAVIGATION   */
+        /* ========================= */
+        nav {
+            width: 100%;
+            padding: 16px 4%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 100;
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            background: rgba(3, 3, 3, 0.7);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .logo-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: var(--text-main);
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            object-fit: contain;
+            filter: drop-shadow(0 0 12px var(--accent-glow));
+        }
+
+        .logo-text {
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .links { display: flex; gap: 24px; }
+        .links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: color 0.2s;
+        }
+        .links a:hover, .links a.active { color: var(--text-main); }
+
+        /* ========================= */
+        /* BILLING WORKSPACE SYSTEM  */
+        /* ========================= */
+        .billing-wrapper {
+            padding: 140px 24px 80px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            flex-grow: 1;
+        }
+
+        .billing-card {
+            width: 100%;
+            max-width: 840px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 20px;
+            padding: 48px;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .billing-header {
+            margin-bottom: 36px;
+            border-bottom: 1px solid var(--border-subtle);
+            padding-bottom: 24px;
+        }
+
+        .billing-header h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            letter-spacing: -1px;
+            margin-bottom: 6px;
+        }
+
+        .billing-header p { color: var(--text-muted); font-size: 1rem; }
+
+        /* PLAN SHOWCASE */
+        .plan-showcase {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+        }
+
+        .plan-details h3 { font-size: 1.2rem; font-weight: 700; margin-bottom: 4px; }
+        .plan-details p { font-size: 0.9rem; color: var(--text-muted); }
+
+        .badge {
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .badge.active {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+        .badge.inactive {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+            border: 1px solid var(--border-subtle);
+        }
+
+        /* INLINE KEY INPUT FIELD SYSTEM */
+        .key-input-box {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .key-input-box label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 12px;
+        }
+
+        .input-group input {
+            flex-grow: 1;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 12px 16px;
+            color: var(--text-main);
+            font-family: monospace;
+            font-size: 1rem;
+            letter-spacing: 1px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-group input:focus { border-color: var(--accent); }
+        .input-group input:disabled { background: rgba(0,0,0,0.5); border-color: transparent; color: rgba(255,255,255,0.2); }
+
+        .status-msg {
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: none;
+        }
+
+        /* LEDGER MATRIX */
+        .billing-section { margin-bottom: 40px; }
+        .section-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 20px; }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
+        th {
+            background: rgba(255, 255, 255, 0.02);
+            padding: 16px;
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        td { padding: 16px; border-bottom: 1px solid var(--border-subtle); color: var(--text-main); }
+        tr:last-child td { border-bottom: none; }
+        .amount-col { font-family: monospace; font-weight: 600; }
+
+        .actions {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            border-top: 1px solid var(--border-subtle);
+            padding-top: 32px;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: transform 0.2s, opacity 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn:hover { transform: translateY(-1px); }
+        .primary { background: var(--accent); color: #000; font-weight: 700; }
+        .secondary { background: var(--bg-surface); color: var(--text-main); border: 1px solid var(--border-subtle); }
+        .secondary:hover { border-color: var(--border-hover); background: rgba(255, 255, 255, 0.05); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        @media(max-width: 800px) {
+            nav { flex-direction: column; gap: 16px; padding: 16px; }
+            .billing-wrapper { padding-top: 180px; }
+            .plan-showcase { flex-direction: column; align-items: flex-start; gap: 16px; }
+            .input-group { flex-direction: column; }
+            .actions { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-glow"></div>
+<div class="grid"></div>
+
+<nav>
+    <a href="preview.html" class="logo-wrap">
+        <img src="icon.png" class="logo-icon" alt="Carbon Core Asset">
+        <div class="logo-text">carbon.exe</div>
+    </a>
+    <div class="links">
+        <a href="preview.html">Home</a>
+        <a href="hub.html">Hub</a>
+        <a href="profile.html">Profile</a>
+        <a href="billing.html" class="active">Billing</a>
+    </div>
+</nav>
+
+<div class="billing-wrapper">
+    <main class="billing-card">
+        
+        <header class="billing-header">
+            <h1>Activation Suite</h1>
+            <p>Complete standard monetization gate tasks to generate premium network keys.</p>
+        </header>
+
+        <section class="plan-showcase">
+            <div class="plan-details">
+                <h3 id="planTitle">Carbon Free Access</h3>
+                <p id="planDesc">Complete a tasks page to unlock activation parameters.</p>
+            </div>
+            <div class="badge inactive" id="planBadge">Free Tier</div>
+        </section>
+
+        <div class="key-input-box" id="keyBoxWrapper">
+            <div>
+                <button class="btn primary" id="genLinkBtn" style="width: 100%; margin-bottom: 12px;" onclick="generateTaskLink()">1. Generate Premium Key Link</button>
+                <p style="font-size: 0.8rem; color: var(--text-muted); text-align: center;">Clicking this copies a tracking key to your clipboard and routes you through Work.ink tasks.</p>
+            </div>
+
+            <hr style="border: none; border-top: 1px solid var(--border-subtle); margin: 8px 0;">
+
+            <label for="licenseKeyField">2. Input Completed Key</label>
+            <div class="input-group">
+                <input type="text" id="licenseKeyField" placeholder="Generate a key link first..." autocomplete="off" disabled>
+                <button class="btn primary" id="activateKeyBtn" style="padding: 0 24px; height: 46px; font-size: 0.9rem;" onclick="executeUpgradePipeline()" disabled>Activate Key</button>
+            </div>
+            <div class="status-msg" id="statusMessage"></div>
+        </div>
+
+        <section class="billing-section">
+            <h2 class="section-title">Activation History Ledger</h2>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>License Reference</th>
+                            <th>Date Applied</th>
+                            <th>Cost</th>
+                            <th>Status Flag</th>
+                        </tr>
+                    </thead>
+                    <tbody id="invoiceContainer">
+                        <tr>
+                            <td colspan="4" style="text-align: center; color: var(--text-muted);">No key activations recorded on this network node.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer class="actions">
+            <button class="btn secondary" id="billingActionBtn" style="display:none;" onclick="executeDowngradePipeline()">Deactivate License Key</button>
+            <a href="hub.html" class="btn secondary">Return to Core Hub</a>
+        </footer>
+
+    </main>
+</div>
+
+<script>
+    const SUPABASE_URL = "https://bfewioitgrgwsdnynlgo.supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJmZXdpb2l0Z3Jnd3NkbnlubGdvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2NzQ4NjcsImV4cCI6MjA5NTI1MDg2N30.ExSSyMjvU72vMfLY31WebDjsA-ZCUfFQz3JW-jWXiw0";
+
+    const client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let userEmail = "";
+
+    async function initBilling() {
+        const activeColor = localStorage.getItem("themeColor") || "#00e5ff";
+        applyTheme(activeColor);
+
+        const { data: { session } } = await client.auth.getSession();
+        if(!session) {
+            window.location.href = "login.html";
+            return;
+        }
+        
+        userEmail = session.user.email;
+
+        // Check if user is returning from a completed task wall redirect
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('task') === 'completed') {
+            // Unlock input fields so they can enter the key that was copied to their clipboard
+            document.getElementById("licenseKeyField").disabled = false;
+            document.getElementById("licenseKeyField").placeholder = "Paste your clipboard key here...";
+            document.getElementById("activateKeyBtn").disabled = false;
+            showStatus("Task gate verified! Paste your copied key to finish execution.", "var(--warning)");
+            
+            // Clean browser address string
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+
+        checkSubscriptionState();
+    }
+
+    function checkSubscriptionState() {
+        const hasPremium = localStorage.getItem("carbon_premium_status") === "active";
+        
+        const title = document.getElementById("planTitle");
+        const desc = document.getElementById("planDesc");
+        const badge = document.getElementById("planBadge");
+        const actionBtn = document.getElementById("billingActionBtn");
+        const invoiceContainer = document.getElementById("invoiceContainer");
+        const keyBoxWrapper = document.getElementById("keyBoxWrapper");
+
+        if(hasPremium) {
+            title.innerText = "Carbon Premium Architecture";
+            desc.innerText = "Your premium node environment layers are active and fully authorized.";
+            badge.innerText = "Active Node";
+            badge.className = "badge active";
+            
+            keyBoxWrapper.style.display = "none";
+            actionBtn.style.display = "inline-flex";
+
+            invoiceContainer.innerHTML = `
+                <tr>
+                    <td>${localStorage.getItem("activated_key_string") || "CRB-PREM-WALL"}</td>
+                    <td>Just Now</td>
+                    <td class="amount-col" style="color: var(--accent);">Task Completed</td>
+                    <td><span style="color: var(--success); font-weight: 500;">Authorized</span></td>
+                </tr>
+            `;
+        } else {
+            title.innerText = "Carbon Free Access";
+            desc.innerText = "Complete a tasks page to unlock activation parameters.";
+            badge.innerText = "Free Tier";
+            badge.className = "badge inactive";
+            
+            keyBoxWrapper.style.display = "flex";
+            actionBtn.style.display = "none";
+            
+            invoiceContainer.innerHTML = `
+                <tr>
+                    <td colspan="4" style="text-align: center; color: var(--text-muted);">No key activations recorded on this network node.</td>
+                </tr>
+            `;
+        }
+    }
+
+    /* Generates a totally unique dynamic key and directs user to Work.ink */
+    function generateTaskLink() {
+        // Generate a random key string format: CARBON-XXXX-XXXX
+        const chars = 'ABCDEF0123456789';
+        let part1 = '';
+        let part2 = '';
+        for (let i = 0; i < 4; i++) {
+            part1 += chars.charAt(Math.floor(Math.random() * chars.length));
+            part2 += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        const generatedKey = `CARBON-${part1}-${part2}`;
+        
+        // Temporarily store it locally so our validation button can verify it when they return
+        localStorage.setItem("pending_generated_key", generatedKey);
+
+        // Copy key automatically to user's clipboard
+        navigator.clipboard.writeText(generatedKey).then(() => {
+            alert(`Key signature [${generatedKey}] copied to clipboard!\n\nRedirecting you to Work.ink tasks now. Complete them to reveal the activation node.`);
+            
+            // REPLACE THIS URL WITH YOUR ACTUAL WORK.INK / LINKVERTISE LINK
+            // Make sure your Work.ink link redirects back to your page with '?task=completed' added onto the end!
+            const workInkLink = "https://work.ink/your_account_id/your_link_setup";
+            window.open(workInkLink, '_blank');
+        }).catch(err => {
+            showStatus("Failed copying key signatures to client clipboard infrastructure.", "var(--error)");
+        });
+    }
+
+    /* Validates input parameters against key storage metrics */
+    function executeUpgradePipeline() {
+        const inputField = document.getElementById("licenseKeyField");
+        const typedValue = inputField.value.trim();
+        const expectedKey = localStorage.getItem("pending_generated_key");
+
+        if (!expectedKey) {
+            showStatus("No matching link key initialization sequence found.", "var(--error)");
+            return;
+        }
+
+        if (typedValue === expectedKey) {
+            showStatus("Key verified! Syncing authorization modules...", "var(--success)");
+            
+            setTimeout(() => {
+                localStorage.setItem("carbon_premium_status", "active");
+                localStorage.setItem("activated_key_string", typedValue);
+                localStorage.removeItem("pending_generated_key");
+                inputField.value = ""; 
+                document.getElementById("statusMessage").style.display = "none";
+                checkSubscriptionState();
+            }, 800);
+        } else {
+            showStatus("Invalid tracking key string signature.", "var(--error)");
+        }
+    }
+
+    function executeDowngradePipeline() {
+        if(confirm("Are you sure you want to decouple this premium runtime allocation key?")) {
+            localStorage.removeItem("carbon_premium_status");
+            localStorage.removeItem("activated_key_string");
+            checkSubscriptionState();
+        }
+    }
+
+    function showStatus(text, color) {
+        const statusMsg = document.getElementById("statusMessage");
+        statusMsg.innerText = text;
+        statusMsg.style.color = color;
+        statusMsg.style.display = "block";
+    }
+
+    function applyTheme(color) {
+        document.documentElement.style.setProperty('--accent', color);
+        let glowColor = color;
+        if (color.startsWith('#') && color.length === 7) { glowColor = color + '14'; }
+        document.documentElement.style.setProperty('--accent-glow', glowColor);
+    }
+
+    initBilling();
+</script>
+
+</body>
+</html>
